@@ -99,7 +99,11 @@ function run_neuron(input: number[], neuron: Neuron): number {
 }
 
 export namespace activations {
-  export let { tanh, cos, sin, sqrt } = Math
+  export let { tanh, cos, sin, abs } = Math
+
+  export function sqrt(x: number): number {
+    return Math.sqrt(abs(x))
+  }
 
   export function square(x: number): number {
     return x * x
@@ -125,9 +129,11 @@ export namespace activations {
     return x < 0 ? 0 : x
   }
 
+  const sqrt_2_pi = sqrt(2 / PI)
+
   export function gelu(x: number): number {
     // reference: https://deno.land/x/neat_ai@v0.56.0/src/methods/activations/types/GELU.ts?s=GELU
-    return 0.5 * x * (1 + tanh(sqrt(2 / PI) * ((x + 0.044715 * x) ^ 3)))
+    return 0.5 * x * (1 + tanh(sqrt_2_pi * ((x + 0.044715 * x) ^ 3)))
   }
 
   export function elu(x: number, alpha = 1): number {
