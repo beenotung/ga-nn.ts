@@ -517,8 +517,7 @@ function mutate(input: Gene, output: Gene) {
 
   output_network.mutate_parameter_rate =
     random() < input_network.mutate_parameter_rate
-      ? input_network.mutate_parameter_rate +
-        random_1() * input_network.mutate_parameter_rate
+      ? random_rate(input_network.mutate_parameter_rate)
       : input_network.mutate_parameter_rate
 
   function mutate_parameter(value: number) {
@@ -551,8 +550,7 @@ function mutate(input: Gene, output: Gene) {
 
     output_layer.mutate_parameter_rate =
       random() < input_layer.mutate_parameter_rate
-        ? input_layer.mutate_parameter_rate +
-          random_1() * input_layer.mutate_parameter_rate
+        ? random_rate(input_layer.mutate_parameter_rate)
         : input_layer.mutate_parameter_rate
 
     function mutate_parameter(value: number) {
@@ -579,8 +577,7 @@ function mutate(input: Gene, output: Gene) {
 
       output_neuron.mutate_parameter_rate =
         random() < input_neuron.mutate_parameter_rate
-          ? input_neuron.mutate_parameter_rate +
-            random_1() * input_neuron.mutate_parameter_rate
+          ? random_rate(input_neuron.mutate_parameter_rate)
           : input_neuron.mutate_parameter_rate
 
       function mutate_parameter_rate(value: number) {
