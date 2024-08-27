@@ -171,7 +171,7 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     let fitness: number[] = new Array(population_size)
     for (let p = 0; p < population_size; p++) {
       let { network } = genes[p]
-      let acc = 0
+      let mse = 0
       for (let i = 0; i < n_data; i++) {
         let output = run_network(network, x[i])
         let answer = y[i]
@@ -180,10 +180,11 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
         }
         for (let i = 0; i < n_output; i++) {
           let error = output[i] - answer[i]
-          acc += error * error
+          mse += error * error
         }
       }
-      fitness[p] = -acc
+      mse /= n_data
+      fitness[p] = -mse
     }
     evolve_with_fitness(fitness)
   } else if ('evaluate' in training) {
@@ -269,7 +270,7 @@ export function find_best_network(
     let n_data = x.length
 
     function evaluate(network: Network) {
-      let acc = 0
+      let mse = 0
       for (let i = 0; i < n_data; i++) {
         let output = run_network(network, x[i])
         let answer = y[i]
@@ -278,10 +279,11 @@ export function find_best_network(
         }
         for (let i = 0; i < n_output; i++) {
           let error = output[i] - answer[i]
-          acc += error * error
+          mse += error * error
         }
       }
-      return -acc
+      mse /= n_data
+      return -mse
     }
 
     let best_index = 0
