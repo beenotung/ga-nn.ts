@@ -4,6 +4,7 @@ import {
   evolve_pool,
   find_best_network,
 } from './ga'
+import { to_network_shape } from './nn'
 
 let { cos, PI } = Math
 
@@ -33,10 +34,10 @@ function test() {
   for (let epoch = 1; epoch <= epochs; epoch++) {
     evolve_pool(pool, training)
     let best = find_best_network(pool, training)
-    console.log(epoch, best.fitness)
+    console.log(epoch, best.fitness, to_network_shape(best.network).toString())
   }
   let best = find_best_network(pool, training)
-  console.log('best:', best.fitness)
+  console.log('best:', best.fitness, to_network_shape(best.network).toString())
   console.dir(best.network, { depth: 20 })
 }
 

@@ -38,6 +38,17 @@ export type Neuron = {
 
 export type Activation = keyof typeof activations
 
+export function to_network_shape(network: Network): number[] {
+  let shape: number[] = [network.input_size]
+  for (let layer of network.layers) {
+    shape.push(layer.neurons.length)
+  }
+  shape.toString = function (): string {
+    return this.join(' -> ')
+  }
+  return shape
+}
+
 export function inference(network: Network, input: number[]): number[] {
   for (let layer of network.layers) {
     input = run_layer(input, layer.neurons)

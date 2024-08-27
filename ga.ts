@@ -8,9 +8,15 @@ import {
   inference,
   onehot,
 } from './nn'
-import { random_1, random_element, random_normal, shuffle } from './random'
+import {
+  random_1,
+  random_element,
+  random_normal,
+  random_rate,
+  shuffle,
+} from './random'
 
-let { random, sqrt } = Math
+let { random, sqrt, max } = Math
 
 export type Gene = {
   network: Network
@@ -28,8 +34,8 @@ export function random_gene(spec: {
 
       mutate_parameter_rate: 1,
 
-      mutate_add_layer_rate: 1,
-      mutate_remove_layer_rate: 1,
+      mutate_add_layer_rate: 0.5,
+      mutate_remove_layer_rate: 0.5,
     },
   }
 }
@@ -63,8 +69,8 @@ function random_layer(n_in: number, n_out: number): Layer {
 
     mutate_parameter_rate: 1,
 
-    mutate_add_neuron_rate: 1,
-    mutate_remove_neuron_rate: 1,
+    mutate_add_neuron_rate: 0.5,
+    mutate_remove_neuron_rate: 0.5,
   }
 }
 
@@ -338,11 +344,28 @@ function crossover(a: Gene, b: Gene, c: Gene) {
   let b_layers = b.network.layers
   let c_layers = c.network.layers
 
-  let L = a_layers.length
+  let L = max(a_layers.length, b_layers.length)
   for (let l = 0; l < L; l++) {
     let a_layer = a_layers[l]
     let b_layer = b_layers[l]
     let c_layer = c_layers[l]
+
+    if (!a_layer) {
+      let n_in = b_layer.neurons[0].weights.length
+      let n_out = b_layer.neurons.length
+      a_layer = random_layer(n_in, n_out)
+    } else if (!b_layer) {
+      let n_in = a_layer.neurons[0].weights.length
+      let n_out = a_layer.neurons.length
+      b_layer = random_layer(n_in, n_out)
+    }
+
+    if (!c_layer) {
+      let n_in = a_layer.neurons[0].weights.length
+      let n_out = a_layer.neurons.length
+      c_layer = random_layer(n_in, n_out)
+      c_layers[l] = c_layer
+    }
 
     c_layer.mutate_parameter_rate = crossover_number(
       a_layer.mutate_parameter_rate,
@@ -424,7 +447,7 @@ function mutate(input: Gene, output: Gene) {
 
   function mutate_parameter(value: number) {
     return random() < output_network.mutate_parameter_rate
-      ? value + random_1() * value
+      ? random_rate(value)
       : value
   }
   output_network.mutate_add_layer_rate = mutate_parameter(
@@ -438,6 +461,8 @@ function mutate(input: Gene, output: Gene) {
   let output_layers = output.network.layers
 
   let L = input_layers.length
+
+  // mutate weights
   for (let l = 0; l < L; l++) {
     let input_layer = input_layers[l]
     let output_layer = output_layers[l]
@@ -450,7 +475,7 @@ function mutate(input: Gene, output: Gene) {
 
     function mutate_parameter(value: number) {
       return random() < output_layer.mutate_parameter_rate
-        ? value + random_1() * value
+        ? random_rate(value)
         : value
     }
 
@@ -472,27 +497,33 @@ function mutate(input: Gene, output: Gene) {
             random_1() * input_neuron.mutate_parameter_rate
           : input_neuron.mutate_parameter_rate
 
-      function mutate_parameter(value: number) {
+      function mutate_parameter_rate(value: number) {
+        return random() < output_neuron.mutate_parameter_rate
+          ? random_rate(value)
+          : value
+      }
+
+      function mutate_parameter_amount(value: number) {
         return random() < output_neuron.mutate_parameter_rate
           ? value + random_1() * value
           : value
       }
 
-      output_neuron.mutate_bias_rate = mutate_parameter(
+      output_neuron.mutate_bias_rate = mutate_parameter_rate(
         input_neuron.mutate_bias_rate,
       )
-      output_neuron.mutate_bias_amount = mutate_parameter(
+      output_neuron.mutate_bias_amount = mutate_parameter_amount(
         input_neuron.mutate_bias_amount,
       )
 
-      output_neuron.mutate_weight_rate = mutate_parameter(
+      output_neuron.mutate_weight_rate = mutate_parameter_rate(
         input_neuron.mutate_weight_rate,
       )
-      output_neuron.mutate_weight_amount = mutate_parameter(
+      output_neuron.mutate_weight_amount = mutate_parameter_amount(
         input_neuron.mutate_weight_amount,
       )
 
-      output_neuron.mutate_activation_rate = mutate_parameter(
+      output_neuron.mutate_activation_rate = mutate_parameter_rate(
         input_neuron.mutate_activation_rate,
       )
 
@@ -516,6 +547,30 @@ function mutate(input: Gene, output: Gene) {
         random() < output_neuron.mutate_activation_rate
           ? random_element(activation_names)
           : input_neuron.activation
+    }
+  }
+
+  // mutate add layer
+  for (let l = 0; l < L; l++) {
+    if (random() < output_network.mutate_add_layer_rate) {
+      // e.g. mutate 3:1 into 3:3 -> 3:1
+      let n_in = output_network.layers[l].neurons[0].weights.length
+      let n_out = n_in
+      let new_layer = random_layer(n_in, n_out)
+      output_network.layers.splice(l, 0, new_layer)
+      L++
+    }
+  }
+
+  // mutate remove layer
+  for (let l = 1; l < L; l++) {
+    if (random() < output_network.mutate_remove_layer_rate) {
+      // e.g. mutate 3:2 -> 2:1 into 3:1
+      let n_in = output_network.layers[l - 1].neurons[0].weights.length
+      let n_out = output_network.layers[l].neurons.length
+      let new_layer = random_layer(n_in, n_out)
+      output_network.layers.splice(l - 1, 2, new_layer)
+      L--
     }
   }
 }
