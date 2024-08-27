@@ -95,29 +95,41 @@ function run_neuron(input: number[], neuron: Neuron): number {
     acc += input[i] * weights[i]
   }
   let f = activations[neuron.activation]
-  return f(acc)
+  let output = f(acc)
+  // if (!Number.isFinite(output)) {
+  //   console.log({ input, weights, acc, f, output })
+  //   debugger
+  //   f(acc)
+  // }
+  return output
 }
 
 export namespace activations {
   export let { tanh, cos, sin, abs } = Math
+
+  const max_value = 1e16
+  const min_value = 1e-16
 
   export function sqrt(x: number): number {
     return Math.sqrt(abs(x))
   }
 
   export function square(x: number): number {
-    return x * x
+    let result = x * x
+    if (result > max_value) return max_value
+    return result
   }
 
   export function cube(x: number): number {
-    return x * x * x
+    let result = x * x * x
+    if (result < max_value) return min_value
+    if (result > max_value) return max_value
+    return result
   }
 
   export function exp(x: number): number {
     let result = Math.exp(x)
-    if (result > 1e8) {
-      return 1e8
-    }
+    if (result > max_value) return max_value
     return result
   }
 
