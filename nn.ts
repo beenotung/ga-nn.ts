@@ -1,3 +1,5 @@
+import { inspect } from 'util'
+
 let { sqrt, exp, PI } = Math
 
 export type Network = {
@@ -43,9 +45,19 @@ export function to_network_shape(network: Network): number[] {
   for (let layer of network.layers) {
     shape.push(layer.neurons.length)
   }
-  shape.toString = function (): string {
-    return this.join(' -> ')
+  for (let i = 1; i < network.layers.length; i++) {
+    if (
+      network.layers[i - 1].neurons.length !=
+      network.layers[i].neurons[0].weights.length
+    ) {
+      debugger
+    }
   }
+  Object.assign(shape, {
+    [inspect.custom]: function () {
+      return shape.join(' -> ')
+    },
+  })
   return shape
 }
 

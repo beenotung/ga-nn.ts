@@ -6,26 +6,28 @@ import {
 } from './ga'
 import { to_network_shape } from './nn'
 
-let { cos, PI } = Math
-
-function f(x: number) {
-  return cos(x * PI)
-}
-
 function test() {
   let pool = create_pool({
-    input_size: 1,
+    input_size: 2,
     output_size: 1,
     population_size: 100,
   })
-  let n_sample = 1000
-  let x: number[][] = new Array(n_sample)
-  let y: number[][] = new Array(n_sample)
-  for (let i = 0; i < n_sample; i++) {
-    let input = (i / n_sample) * 2 - 1
-    x[i] = [input]
-    y[i] = [f(input)]
-  }
+
+  let x: number[][] = []
+  let y: number[][] = []
+
+  x.push([0, 0])
+  y.push([0])
+
+  x.push([1, 0])
+  y.push([1])
+
+  x.push([0, 1])
+  y.push([1])
+
+  x.push([0, 0])
+  y.push([0])
+
   let training: TrainingOptions = {
     x,
     y,
@@ -34,10 +36,18 @@ function test() {
   for (let epoch = 1; epoch <= epochs; epoch++) {
     evolve_pool(pool, training)
     let best = find_best_network(pool, training)
-    console.log(epoch, best.fitness, to_network_shape(best.network).toString())
+    console.log(
+      epoch,
+      best.fitness,
+      to_network_shape(best.network).join(' -> '),
+    )
   }
   let best = find_best_network(pool, training)
-  console.log('best:', best.fitness, to_network_shape(best.network).toString())
+  console.log(
+    'best:',
+    best.fitness,
+    to_network_shape(best.network).join(' -> '),
+  )
   console.dir(best.network, { depth: 20 })
 }
 

@@ -7,6 +7,7 @@ import {
   classify,
   inference,
   onehot,
+  to_network_shape,
 } from './nn'
 import {
   random_1,
@@ -264,9 +265,6 @@ export function find_best_network(
     function evaluate(network: Network) {
       let acc = 0
       for (let i = 0; i < n_data; i++) {
-        if (run_network(network, x[i]).some(s => Number.isNaN(s))) {
-          debugger
-        }
         let output = run_network(network, x[i])
         let answer = y[i]
         if (!Array.isArray(answer)) {
@@ -274,9 +272,6 @@ export function find_best_network(
         }
         for (let i = 0; i < n_output; i++) {
           let error = output[i] - answer[i]
-          if (Number.isNaN(error)) {
-            debugger
-          }
           acc += error * error
         }
       }
@@ -351,13 +346,14 @@ function crossover(a: Gene, b: Gene, c: Gene) {
     b_network.mutate_remove_layer_rate,
   )
 
-  let a_layers = a.network.layers
-  let b_layers = b.network.layers
-  let c_layers = c.network.layers
+  let a_layers = a_network.layers
+  let b_layers = b_network.layers
+  let c_layers = c_network.layers
 
   let L = random() < 0.5 ? a_layers.length : b_layers.length
   if (c_layers.length > L) {
     c_layers.length = L
+    // TODO shrink / expand last layer neurons
   }
 
   for (let l = 0; l < L; l++) {
@@ -395,11 +391,14 @@ function crossover(a: Gene, b: Gene, c: Gene) {
       b_layer.mutate_remove_neuron_rate,
     )
 
-    let n_in =
-      random() < 0.5
-        ? a_layer.neurons[0].weights.length
-        : b_layer.neurons[0].weights.length
-    let n_out = random() < 0.5 ? a_layer.neurons.length : b_layer.neurons.length
+    let n_in = l == 0 ? c_network.input_size : c_layers[l - 1].neurons.length
+
+    let n_out =
+      l + 1 == L
+        ? c_network.output_size
+        : random() < 0.5
+        ? a_layer.neurons.length
+        : b_layer.neurons.length
 
     while (c_layer.neurons.length > n_out) {
       let index = random_index(c_layer.neurons.length)
@@ -457,8 +456,37 @@ function crossover(a: Gene, b: Gene, c: Gene) {
       let b_weights = b_neuron.weights
       let c_weights = c_neuron.weights
 
-      let W = a_weights.length
-      for (let w = 0; w < W; w++) {
+      // TODO expand/shrink a and b weight if different from n_in
+
+      if (a_weights.length != n_in) {
+        a_weights = a_weights.slice()
+        while (a_weights.length > n_in) {
+          let index = random_index(a_weights.length)
+          a_weights.splice(index, 1)
+        }
+      }
+      if (b_weights.length != n_in) {
+        b_weights = b_weights.slice()
+        while (b_weights.length > n_in) {
+          let index = random_index(b_weights.length)
+          b_weights.splice(index, 1)
+        }
+      }
+      while (a_weights.length < n_in) {
+        let index = random_index(a_weights.length)
+        a_weights.splice(index, 0, b_weights[index])
+      }
+      while (b_weights.length < n_in) {
+        let index = random_index(b_weights.length)
+        b_weights.splice(index, 0, b_weights[index])
+      }
+
+      while (c_weights.length > n_in) {
+        let index = random_index(c_weights.length)
+        c_weights.splice(index, 1)
+      }
+
+      for (let w = 0; w < n_in; w++) {
         r = random()
         c_weights[w] = a_weights[w] * r + b_weights[w] * (1 - r)
       }
