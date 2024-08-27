@@ -139,3 +139,10 @@ export function argmax(input: number[]): number {
 
   return max_index
 }
+
+export function onehot(classes: number, index: number): number[] {
+  if (index >= classes) {
+    throw new Error('index must be less than classes')
+  }
+  let output: number[] = new Array(classes)
+}

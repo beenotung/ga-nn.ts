@@ -1,4 +1,13 @@
-import { Activation, Layer, Network, Neuron, activation_names } from './nn'
+import {
+  Activation,
+  Layer,
+  Network,
+  Neuron,
+  activation_names,
+  classify,
+  inference,
+  onehot,
+} from './nn'
 import { random_1, random_element, random_normal, shuffle } from './random'
 
 let { random, sqrt } = Math
@@ -83,12 +92,12 @@ export type PoolOption = {
   population_size: number
   input_size: number
   output_size: number
-  task_type: 'classification' | 'regression'
+  classes?: string[]
 }
 
 export type Pool = {
   genes: Gene[]
-  task_type: 'classification' | 'regression'
+  classes?: string[]
 }
 
 export function create_pool(options: PoolOption): Pool {
@@ -98,15 +107,15 @@ export function create_pool(options: PoolOption): Pool {
     genes[i] = random_gene(options)
   }
   return {
-    task_type: options.task_type,
     genes,
+    classes: options.classes,
   }
 }
 
 export type TrainingOptions =
   | {
       x: number[][]
-      y: number[][]
+      y: number[][] | number[]
     }
   | {
       compete(a: Network, b: Network): -1 | 0 | 1
@@ -115,11 +124,67 @@ export type TrainingOptions =
       evaluate(network: Network): number
     }
 
+/**
+ * @description run below steps once:
+ *   1. evaluate
+ *   2. select
+ *   3. crossover
+ *   4. mutate
+ */
 export function evolve_pool(pool: Pool, training: TrainingOptions) {
-  // 1. evaluate
-  // 2. select
-  // 3. crossover
-  // 4. mutate
+  let { genes } = pool
+  let population_size = genes.length
+
+  if (population_size == 0) {
+    throw new Error('empty populate pool')
+  }
+
+  let run_network = pool.classes ? classify : inference
+
+  let n_output = pool.classes?.length || genes[0].network.output_size
+
+  shuffle(genes)
+
+  if ('x' in training && 'y' in training) {
+    let { x, y } = training
+    if (x.length != 0 && y.length) {
+      throw new Error('number of x and y mismatch')
+    }
+    let n_data = x.length
+    let fitness: number[] = new Array(population_size)
+    for (let p = 0; p < population_size; p++) {
+      let { network } = genes[p]
+      let acc = 0
+      for (let i = 0; i < n_data; i++) {
+        let output = run_network(network, x[i])
+        let answer = y[i]
+        if (!Array.isArray(answer)) {
+          answer = onehot(n_output, answer)
+        }
+        for (let i = 0; i < n_output; i++) {
+          let error = output[i] - answer[i]
+          acc += error * error
+        }
+      }
+      fitness[p] = -acc
+    }
+    evolve_with_fitness(fitness)
+  } else if ('evaluate' in training) {
+    let { evaluate } = training
+    let fitness: number[] = new Array(population_size)
+    for (let p = 0; p < population_size; p++) {
+      fitness[p] = evaluate(genes[p].network)
+    }
+    evolve_with_fitness(fitness)
+  } else if ('compete' in training) {
+    let { compete } = training
+  } else {
+    throw new Error(
+      'invalid training parameter, expect {x,y} or compete(), or evaluate() inside',
+    )
+  }
+
+  function evolve_with_fitness(fitness: number[]) {}
 }
 
 /**
