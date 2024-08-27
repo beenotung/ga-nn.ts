@@ -144,5 +144,7 @@ export function onehot(classes: number, index: number): number[] {
   if (index >= classes) {
     throw new Error('index must be less than classes')
   }
-  let output: number[] = new Array(classes)
+  let output: number[] = new Array(classes).fill(0)
+  output[index] = 1
+  return output
 }

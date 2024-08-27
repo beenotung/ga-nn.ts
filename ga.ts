@@ -118,7 +118,11 @@ export type TrainingOptions =
       y: number[][] | number[]
     }
   | {
-      compete(a: Network, b: Network): -1 | 0 | 1
+      /**
+       * @returns {Network} the winner (if any)
+       * @returns {null | undefined} or no winner
+       */
+      compete(a: Network, b: Network): Network | null | undefined
     }
   | {
       evaluate(network: Network): number
@@ -144,10 +148,9 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
   let n_output = pool.classes?.length || genes[0].network.output_size
 
   shuffle(genes)
-
   if ('x' in training && 'y' in training) {
     let { x, y } = training
-    if (x.length != 0 && y.length) {
+    if (x.length != y.length) {
       throw new Error('number of x and y mismatch')
     }
     let n_data = x.length
@@ -178,13 +181,133 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     evolve_with_fitness(fitness)
   } else if ('compete' in training) {
     let { compete } = training
+    for (let p = 1; p < population_size; p += 2) {
+      let a = genes[p - 1]
+      let b = genes[p]
+      let winner = compete(a.network, b.network)
+      if (winner == a.network) {
+        evolve_with_winner(a, b)
+      } else if (winner == b.network) {
+        evolve_with_winner(b, a)
+      } else {
+        evolve_without_winner(a, b)
+      }
+    }
   } else {
     throw new Error(
       'invalid training parameter, expect {x,y} or compete(), or evaluate() inside',
     )
   }
 
-  function evolve_with_fitness(fitness: number[]) {}
+  function evolve_with_fitness(fitness: number[]) {
+    for (let p = 1; p < population_size; p += 2) {
+      let a = genes[p - 1]
+      let b = genes[p]
+      let a_fitness = fitness[p - 1]
+      let b_fitness = fitness[p]
+      if (a_fitness > b_fitness) {
+        evolve_with_winner(a, b)
+      } else if (b_fitness > a_fitness) {
+        evolve_with_winner(b, a)
+      } else {
+        evolve_without_winner(a, b)
+      }
+    }
+  }
+
+  function evolve_with_winner(strong: Gene, weak: Gene) {
+    crossover(strong, weak, weak)
+    mutate(strong, strong)
+  }
+
+  function evolve_without_winner(a: Gene, b: Gene) {
+    mutate(a, a)
+    mutate(b, b)
+  }
+}
+
+export function find_best_network(
+  pool: Pool,
+  training: TrainingOptions,
+): {
+  network: Network
+  fitness?: number
+} {
+  let { genes } = pool
+  let population_size = genes.length
+
+  if (population_size == 0) {
+    throw new Error('empty populate pool')
+  }
+
+  let run_network = pool.classes ? classify : inference
+  let n_output = pool.classes?.length || genes[0].network.output_size
+
+  if ('x' in training && 'y' in training) {
+    let { x, y } = training
+    if (x.length != y.length) {
+      throw new Error('number of x and y mismatch')
+    }
+    let n_data = x.length
+
+    function evaluate(network: Network) {
+      let acc = 0
+      for (let i = 0; i < n_data; i++) {
+        let output = run_network(network, x[i])
+        let answer = y[i]
+        if (!Array.isArray(answer)) {
+          answer = onehot(n_output, answer)
+        }
+        for (let i = 0; i < n_output; i++) {
+          let error = output[i] - answer[i]
+          acc += error * error
+        }
+      }
+      return -acc
+    }
+
+    let best_index = 0
+    let best_fitness = evaluate(genes[0].network)
+
+    for (let index = 1; index < population_size; index++) {
+      let fitness = evaluate(genes[index].network)
+      if (fitness > best_fitness) {
+        best_index = index
+        best_fitness = fitness
+      }
+    }
+
+    return { network: genes[best_index].network, fitness: best_fitness }
+  } else if ('evaluate' in training) {
+    let { evaluate } = training
+
+    let best_index = 0
+    let best_fitness = evaluate(genes[0].network)
+
+    for (let index = 1; index < population_size; index++) {
+      let fitness = evaluate(genes[index].network)
+      if (fitness > best_fitness) {
+        best_index = index
+        best_fitness = fitness
+      }
+    }
+
+    return { network: genes[best_index].network, fitness: best_fitness }
+  } else if ('compete' in training) {
+    let { compete } = training
+
+    let best_network = genes[0].network
+
+    for (let index = 1; index < population_size; index++) {
+      best_network = compete(best_network, genes[index].network) || best_network
+    }
+
+    return { network: best_network }
+  } else {
+    throw new Error(
+      'invalid training parameter, expect {x,y} or compete(), or evaluate() inside',
+    )
+  }
 }
 
 /**

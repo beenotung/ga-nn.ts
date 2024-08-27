@@ -1,30 +1,43 @@
+import {
+  TrainingOptions,
+  create_pool,
+  evolve_pool,
+  find_best_network,
+} from './ga'
+
 let { cos, PI } = Math
 
-function sphere(xs: number[]): number {
-  let n = xs.length
-  let acc = 0
-  for (let i = 0; i < n; i++) {
-    let x = xs[i]
-    acc += x * x
-  }
-  return acc
+function f(x: number) {
+  return cos(x * PI)
 }
 
-function rastrigin(xs: number[]): number {
-  let n = xs.length
-  let acc = 10 * n
-  for (let i = 0; i < n; i++) {
-    let x = xs[i]
-    acc += x * x - 10 * cos(2 * PI * x)
+function test() {
+  let pool = create_pool({
+    input_size: 1,
+    output_size: 1,
+    population_size: 100,
+  })
+  let n_sample = 1000
+  let x: number[][] = new Array(n_sample)
+  let y: number[][] = new Array(n_sample)
+  for (let i = 0; i < n_sample; i++) {
+    let input = (i / n_sample) * 2 - 1
+    x[i] = [input]
+    y[i] = [f(input)]
   }
-  return acc
+  let training: TrainingOptions = {
+    x,
+    y,
+  }
+  let epochs = 500
+  for (let epoch = 1; epoch <= epochs; epoch++) {
+    evolve_pool(pool, training)
+    let best = find_best_network(pool, training)
+    console.log(epoch, best.fitness)
+  }
+  let best = find_best_network(pool, training)
+  console.log('best:', best.fitness)
+  console.dir(best.network, { depth: 20 })
 }
 
-function rosenbrock(xs: number[]): number {
-  let n = xs.length
-  let acc = 10 * n
-  for (let i = 0; i < n - 1; i++) {
-    acc += 100 * (xs[i + 1] - xs[i] ** 2) ** 2 + (xs[i] - 1) ** 2
-  }
-  return acc
-}
+test()
