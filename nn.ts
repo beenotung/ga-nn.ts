@@ -7,6 +7,8 @@ export type Network = {
   output_size: number
   layers: Layer[]
 
+  mutate_winner_rate: number
+
   mutate_parameter_rate: number
 
   mutate_add_layer_rate: number

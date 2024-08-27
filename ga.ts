@@ -18,7 +18,7 @@ import {
   shuffle,
 } from './random'
 
-let { random, sqrt, max } = Math
+let { random, sqrt } = Math
 
 export type Gene = {
   network: Network
@@ -33,6 +33,8 @@ export function random_gene(spec: {
       input_size: spec.input_size,
       output_size: spec.output_size,
       layers: [random_layer(spec.input_size, spec.output_size)],
+
+      mutate_winner_rate: 1,
 
       mutate_parameter_rate: 1,
 
@@ -229,7 +231,11 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
 
   function evolve_with_winner(strong: Gene, weak: Gene) {
     crossover(strong, weak, weak)
-    mutate(strong, strong)
+    if (strong.network.mutate_winner_rate > weak.network.mutate_winner_rate) {
+      mutate(strong, strong)
+    } else {
+      mutate(weak, weak)
+    }
   }
 
   function evolve_without_winner(a: Gene, b: Gene) {
@@ -333,6 +339,10 @@ function crossover(a: Gene, b: Gene, c: Gene) {
   let b_network = b.network
   let c_network = c.network
 
+  c_network.mutate_winner_rate = crossover_number(
+    a_network.mutate_winner_rate,
+    b_network.mutate_winner_rate,
+  )
   c_network.mutate_parameter_rate = crossover_number(
     a_network.mutate_parameter_rate,
     b_network.mutate_parameter_rate,
@@ -514,6 +524,9 @@ function mutate(input: Gene, output: Gene) {
       ? random_rate(value)
       : value
   }
+  output_network.mutate_winner_rate = mutate_parameter(
+    input_network.mutate_winner_rate,
+  )
   output_network.mutate_add_layer_rate = mutate_parameter(
     input_network.mutate_add_layer_rate,
   )
