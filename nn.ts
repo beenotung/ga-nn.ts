@@ -1,3 +1,5 @@
+let { sqrt, exp, PI } = Math
+
 export type Network = {
   input_size: number
   output_size: number
@@ -10,6 +12,16 @@ export type Neuron = {
   bias: number
   weights: number[]
   activation: Activation
+
+  mutate_parameter_rate: number
+
+  mutate_bias_rate: number
+  mutate_bias_amount: number
+
+  mutate_weight_rate: number
+  mutate_weight_amount: number
+
+  mutate_activation_rate: number
 }
 
 export type Activation = keyof typeof activations
@@ -19,6 +31,11 @@ export function inference(network: Network, input: number[]): number[] {
     input = run_layer(input, neurons)
   }
   return input
+}
+
+export function classify(network: Network, input: number[]): number[] {
+  let output = inference(network, input)
+  return softmax(output)
 }
 
 function run_layer(input: number[], neurons: Neuron[]): number[] {
@@ -41,8 +58,6 @@ function run_neuron(input: number[], neuron: Neuron): number {
 }
 
 export namespace activations {
-  let { sqrt, exp, PI } = Math
-
   export let { tanh } = Math
 
   export function sigmoid(x: number): number {
@@ -64,3 +79,51 @@ export namespace activations {
 }
 
 export let activation_names = Object.keys(activations) as Activation[]
+
+export function softmax(input: number[]): number[] {
+  let n = input.length
+  if (n == 0) {
+    return []
+  }
+
+  let output: number[] = new Array(n)
+
+  let max = input[0]
+  for (let i = 1; i < n; i++) {
+    let value = input[i]
+    if (value > max) {
+      max = value
+    }
+  }
+
+  let sum = 0
+  for (let i = 0; i < n; i++) {
+    let value = exp(input[i] - max)
+    sum += value
+    output[i] = value
+  }
+  for (let i = 0; i < n; i++) {
+    output[i] = output[i] / sum
+  }
+  return output
+}
+
+export function argmax(input: number[]): number {
+  let n = input.length
+  if (n == 0) {
+    throw new Error('input of argmax cannot be empty array')
+  }
+
+  let max_index = 0
+  let max_value = input[0]
+
+  for (let i = 1; i < n; i++) {
+    let value = input[i]
+    if (value > max_value) {
+      max_index = i
+      max_value = value
+    }
+  }
+
+  return max_index
+}

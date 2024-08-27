@@ -25,3 +25,18 @@ export function random_normal(
 export function random_1() {
   return random() * 2 - 1
 }
+
+/**
+ * @description in-place update
+ * */
+export function shuffle(array: unknown[]): void {
+  let n = array.length
+  for (let i = 0; i < n; i++) {
+    let j = floor(random() * n)
+    if (i != j) {
+      let temp = array[i]
+      array[i] = array[j]
+      array[j] = temp
+    }
+  }
+}
