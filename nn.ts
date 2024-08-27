@@ -4,9 +4,21 @@ export type Network = {
   input_size: number
   output_size: number
   layers: Layer[]
+
+  mutate_parameter_rate: number
+
+  mutate_add_layer_rate: number
+  mutate_remove_layer_rate: number
 }
 
-export type Layer = Neuron[]
+export type Layer = {
+  neurons: Neuron[]
+
+  mutate_parameter_rate: number
+
+  mutate_add_neuron_rate: number
+  mutate_remove_neuron_rate: number
+}
 
 export type Neuron = {
   bias: number
@@ -27,8 +39,8 @@ export type Neuron = {
 export type Activation = keyof typeof activations
 
 export function inference(network: Network, input: number[]): number[] {
-  for (let neurons of network.layers) {
-    input = run_layer(input, neurons)
+  for (let layer of network.layers) {
+    input = run_layer(input, layer.neurons)
   }
   return input
 }
