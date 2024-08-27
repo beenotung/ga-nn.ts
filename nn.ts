@@ -99,7 +99,23 @@ function run_neuron(input: number[], neuron: Neuron): number {
 }
 
 export namespace activations {
-  export let { tanh } = Math
+  export let { tanh, cos, sin, sqrt } = Math
+
+  export function square(x: number): number {
+    return x * x
+  }
+
+  export function cube(x: number): number {
+    return x * x * x
+  }
+
+  export function exp(x: number): number {
+    let result = Math.exp(x)
+    if (result > 1e8) {
+      return 1e8
+    }
+    return result
+  }
 
   export function sigmoid(x: number): number {
     return 1 / (1 + exp(-x))
