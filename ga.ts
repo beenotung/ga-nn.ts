@@ -11,6 +11,7 @@ import {
 import {
   random_1,
   random_element,
+  random_index,
   random_normal,
   random_rate,
   shuffle,
@@ -43,26 +44,7 @@ export function random_gene(spec: {
 function random_layer(n_in: number, n_out: number): Layer {
   let neurons: Neuron[] = []
   for (let i = 0; i < n_out; i++) {
-    let activation = random_element(activation_names)
-    let weights: number[] = []
-    for (let i = 0; i < n_out; i++) {
-      weights[i] = random_weight(activation, n_in, n_out)
-    }
-    neurons[i] = {
-      bias: 0,
-      weights,
-      activation,
-
-      mutate_parameter_rate: 1,
-
-      mutate_bias_rate: 1,
-      mutate_bias_amount: 1,
-
-      mutate_weight_rate: 1,
-      mutate_weight_amount: 1,
-
-      mutate_activation_rate: 1,
-    }
+    neurons[i] = random_neuron(n_in, n_out)
   }
   return {
     neurons,
@@ -71,6 +53,29 @@ function random_layer(n_in: number, n_out: number): Layer {
 
     mutate_add_neuron_rate: 0.5,
     mutate_remove_neuron_rate: 0.5,
+  }
+}
+
+function random_neuron(n_in: number, n_out: number): Neuron {
+  let activation = random_element(activation_names)
+  let weights: number[] = []
+  for (let i = 0; i < n_in; i++) {
+    weights[i] = random_weight(activation, n_in, n_out)
+  }
+  return {
+    bias: 0,
+    weights,
+    activation,
+
+    mutate_parameter_rate: 1,
+
+    mutate_bias_rate: 1,
+    mutate_bias_amount: 1,
+
+    mutate_weight_rate: 1,
+    mutate_weight_amount: 1,
+
+    mutate_activation_rate: 1,
   }
 }
 
@@ -259,6 +264,9 @@ export function find_best_network(
     function evaluate(network: Network) {
       let acc = 0
       for (let i = 0; i < n_data; i++) {
+        if (run_network(network, x[i]).some(s => Number.isNaN(s))) {
+          debugger
+        }
         let output = run_network(network, x[i])
         let answer = y[i]
         if (!Array.isArray(answer)) {
@@ -266,6 +274,9 @@ export function find_best_network(
         }
         for (let i = 0; i < n_output; i++) {
           let error = output[i] - answer[i]
+          if (Number.isNaN(error)) {
+            debugger
+          }
           acc += error * error
         }
       }
@@ -344,7 +355,11 @@ function crossover(a: Gene, b: Gene, c: Gene) {
   let b_layers = b.network.layers
   let c_layers = c.network.layers
 
-  let L = max(a_layers.length, b_layers.length)
+  let L = random() < 0.5 ? a_layers.length : b_layers.length
+  if (c_layers.length > L) {
+    c_layers.length = L
+  }
+
   for (let l = 0; l < L; l++) {
     let a_layer = a_layers[l]
     let b_layer = b_layers[l]
@@ -380,11 +395,32 @@ function crossover(a: Gene, b: Gene, c: Gene) {
       b_layer.mutate_remove_neuron_rate,
     )
 
-    let n = a_layer.neurons.length
-    for (let i = 0; i < n; i++) {
+    let n_in =
+      random() < 0.5
+        ? a_layer.neurons[0].weights.length
+        : b_layer.neurons[0].weights.length
+    let n_out = random() < 0.5 ? a_layer.neurons.length : b_layer.neurons.length
+
+    while (c_layer.neurons.length > n_out) {
+      let index = random_index(c_layer.neurons.length)
+      c_layer.neurons.splice(index, 1)
+    }
+
+    for (let i = 0; i < n_out; i++) {
       let a_neuron = a_layer.neurons[i]
       let b_neuron = b_layer.neurons[i]
       let c_neuron = c_layer.neurons[i]
+
+      if (!a_neuron) {
+        a_neuron = random_neuron(n_in, n_out)
+      } else if (!b_neuron) {
+        b_neuron = random_neuron(n_in, n_out)
+      }
+
+      if (!c_neuron) {
+        c_neuron = random_neuron(n_in, n_out)
+        c_layer.neurons.push(c_neuron)
+      }
 
       c_neuron.mutate_parameter_rate = crossover_number(
         a_neuron.mutate_parameter_rate,
@@ -461,6 +497,9 @@ function mutate(input: Gene, output: Gene) {
   let output_layers = output.network.layers
 
   let L = input_layers.length
+  if (output_layers.length > L) {
+    output_layers.length = L
+  }
 
   // mutate weights
   for (let l = 0; l < L; l++) {
@@ -487,6 +526,10 @@ function mutate(input: Gene, output: Gene) {
     )
 
     let n = input_layer.neurons.length
+    if (output_layer.neurons.length > n) {
+      output_layer.neurons.length = n
+    }
+
     for (let i = 0; i < n; i++) {
       let input_neuron = input_layer.neurons[i]
       let output_neuron = output_layer.neurons[i]
@@ -548,29 +591,60 @@ function mutate(input: Gene, output: Gene) {
           ? random_element(activation_names)
           : input_neuron.activation
     }
+
+    let next_layer = output_layers[l + 1]
+
+    // mutate add neuron
+    if (next_layer && random() < output_layer.mutate_add_neuron_rate) {
+      n++
+      let n_in = output_layer.neurons[0].weights.length
+      let n_out = n
+      output_layer.neurons.push(random_neuron(n_in, n_out))
+
+      let next_n_in = n_out
+      let next_n_out = next_layer.neurons.length
+      for (let next_layer_neuron of next_layer.neurons) {
+        next_layer_neuron.weights.push(
+          random_weight(next_layer_neuron.activation, next_n_in, next_n_out),
+        )
+      }
+    }
+
+    // mutate remove neuron
+    if (
+      next_layer &&
+      n > 1 &&
+      random() < output_layer.mutate_remove_neuron_rate
+    ) {
+      let index = random_index(n)
+      output_layer.neurons.splice(index, 1)
+      n--
+
+      for (let output_layer_neuron of next_layer.neurons) {
+        output_layer_neuron.weights.splice(index, 1)
+      }
+    }
   }
 
   // mutate add layer
-  for (let l = 0; l < L; l++) {
-    if (random() < output_network.mutate_add_layer_rate) {
-      // e.g. mutate 3:1 into 3:3 -> 3:1
-      let n_in = output_network.layers[l].neurons[0].weights.length
-      let n_out = n_in
-      let new_layer = random_layer(n_in, n_out)
-      output_network.layers.splice(l, 0, new_layer)
-      L++
-    }
+  if (random() < output_network.mutate_add_layer_rate) {
+    // e.g. mutate 3:1 into 3:3 -> 3:1
+    let index = random_index(L)
+    let n_in = output_network.layers[index].neurons[0].weights.length
+    let n_out = n_in
+    let new_layer = random_layer(n_in, n_out)
+    output_network.layers.splice(index, 0, new_layer)
+    L++
   }
 
   // mutate remove layer
-  for (let l = 1; l < L; l++) {
-    if (random() < output_network.mutate_remove_layer_rate) {
-      // e.g. mutate 3:2 -> 2:1 into 3:1
-      let n_in = output_network.layers[l - 1].neurons[0].weights.length
-      let n_out = output_network.layers[l].neurons.length
-      let new_layer = random_layer(n_in, n_out)
-      output_network.layers.splice(l - 1, 2, new_layer)
-      L--
-    }
+  if (L > 1 && random() < output_network.mutate_remove_layer_rate) {
+    // e.g. mutate 3:2 -> 2:1 into 3:1
+    let index = random_index(L - 1)
+    let n_in = output_network.layers[index].neurons[0].weights.length
+    let n_out = output_network.layers[index + 1].neurons.length
+    let new_layer = random_layer(n_in, n_out)
+    output_network.layers.splice(index, 2, new_layer)
+    L--
   }
 }

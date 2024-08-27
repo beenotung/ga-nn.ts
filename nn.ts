@@ -71,7 +71,11 @@ function run_layer(input: number[], neurons: Neuron[]): number[] {
 }
 
 function run_neuron(input: number[], neuron: Neuron): number {
+  let n = input.length
   let { weights } = neuron
+  if (weights.length != n) {
+    throw new Error(`expect ${n} weights, got ${weights.length}`)
+  }
   let acc = neuron.bias
   for (let i = 0; i < input.length; i++) {
     acc += input[i] * weights[i]

@@ -1,9 +1,16 @@
-let { abs, floor, sqrt, log, cos, PI } = Math
+let { floor, sqrt, log, cos, PI } = Math
 
 export let { random } = Math
 
+export function random_index(n: number) {
+  if (n == 0) {
+    throw new Error('cannot pick from empty array')
+  }
+  return floor(random() * n)
+}
+
 export function random_element<T>(xs: T[]): T {
-  let index = floor(random() * xs.length)
+  let index = random_index(xs.length)
   return xs[index]
 }
 
