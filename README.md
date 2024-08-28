@@ -26,6 +26,8 @@ You can also install `ga-nn.ts` with [pnpm](https://pnpm.io/), [yarn](https://ya
 
 ## Usage Example
 
+Complete example see [test.ts](./test.ts)
+
 ```typescript
 import {} from 'ga-nn.ts'
 ```

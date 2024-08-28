@@ -39,6 +39,7 @@
     "tsc": "tsc -p ."
   },
   "devDependencies": {
+    "@beenotung/tslib": "^23.10.1",
     "@types/node": "^22.5.0",
     "rimraf": "^6.0.1",
     "ts-node": "^10.9.2",

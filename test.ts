@@ -1,4 +1,5 @@
-import { writeFileSync } from 'fs'
+import { csv_to_json, from_csv } from '@beenotung/tslib/csv'
+import { readFileSync, writeFileSync } from 'fs'
 import {
   TrainingOptions,
   create_pool,
@@ -6,28 +7,47 @@ import {
   evolve_pool,
   find_best_network,
 } from './ga'
-import { GANetwork, inference, to_network, to_network_shape } from './nn'
+import {
+  GANetwork,
+  Network,
+  classify,
+  inference,
+  to_network,
+  to_network_shape,
+} from './nn'
 
 let { cos, floor } = Math
 
-let x: number[][] = []
-let y: number[][] = []
-
 function setup_x_or() {
+  let classes = ['false', 'true']
+  let x: number[][] = []
+  let y: number[] = []
+
   x.push([0, 0])
-  y.push([0])
+  y.push(0)
 
   x.push([1, 0])
-  y.push([1])
+  y.push(1)
 
   x.push([0, 1])
-  y.push([1])
+  y.push(1)
 
   x.push([1, 1])
-  y.push([0])
+  y.push(0)
+
+  return {
+    input_size: 2,
+    output_size: 2,
+    x,
+    y,
+    classes,
+  }
 }
 
 function setup_cos() {
+  let x: number[][] = []
+  let y: number[][] = []
+
   let n = 1000
   for (let i = 0; i <= n; i++) {
     let input = ((i / n) * 2 - 1) * Math.PI
@@ -35,20 +55,47 @@ function setup_cos() {
     x.push([input])
     y.push([output])
   }
+
+  return {
+    input_size: 1,
+    output_size: 1,
+    x,
+    y,
+    classes: undefined,
+  }
 }
 
-// setup_x_or()
-setup_cos()
+function setup_iris() {
+  let rows = csv_to_json(from_csv(readFileSync('res/Iris.csv').toString()))
 
-let training: TrainingOptions = {
-  x,
-  y,
+  let classes = Array.from(new Set(rows.map(row => row.Species)))
+
+  let x: number[][] = rows.map(row => [
+    +row.SepalLengthCm,
+    +row.SepalWidthCm,
+    +row.PetalLengthCm,
+    +row.PetalWidthCm,
+  ])
+  let y: number[] = rows.map(row => classes.indexOf(row.Species))
+
+  return {
+    input_size: 4,
+    output_size: classes.length,
+    x,
+    y,
+    classes,
+  }
 }
+
+let { x, y, input_size, output_size, classes } = setup_iris()
+
+let training = { x, y }
 
 function train() {
   let pool = create_pool({
-    input_size: x[0].length,
-    output_size: y[0].length,
+    input_size,
+    output_size,
+    classes,
     population_size: 20,
   })
   evolve_iterate({
@@ -83,9 +130,10 @@ function train() {
 }
 
 function test() {
-  let network = require('./best.json').network as GANetwork
+  let network = require('./best.json').net as Network
+  let run_network = network.classes ? classify : inference
   for (let i = 0; i < x.length; i++) {
-    let output = inference(network, x[i])
+    let output = run_network(network, x[i])
     console.log(i, '(', x[i], '->', y[i], ')', output)
   }
 }

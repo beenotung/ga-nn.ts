@@ -1,3 +1,4 @@
+import { cross_entropy, mse } from './loss'
 import {
   Activation,
   GALayer,
@@ -179,6 +180,7 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
   }
 
   let run_network = pool.classes ? classify : inference
+  let loss_fn = pool.classes ? cross_entropy : mse
 
   let n_output = pool.classes?.length || genes[0].output_size
 
@@ -192,20 +194,17 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     let fitness: number[] = new Array(population_size)
     for (let p = 0; p < population_size; p++) {
       let network = genes[p]
-      let mse = 0
+      let loss = 0
       for (let i = 0; i < n_data; i++) {
         let output = run_network(network, x[i])
-        let answer = y[i]
-        if (!Array.isArray(answer)) {
-          answer = onehot(n_output, answer)
+        let target = y[i]
+        if (!Array.isArray(target)) {
+          target = onehot(n_output, target)
         }
-        for (let i = 0; i < n_output; i++) {
-          let error = output[i] - answer[i]
-          mse += error * error
-        }
+        loss += loss_fn(output, target)
       }
-      mse /= n_data
-      fitness[p] = -mse
+      loss /= n_data
+      fitness[p] = -loss
     }
     evolve_with_fitness(fitness)
   } else if ('evaluate' in training) {

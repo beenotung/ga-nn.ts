@@ -82,6 +82,7 @@ export function to_network(options: {
   return {
     input_size: network.input_size,
     output_size: network.output_size,
+    classes: options.classes,
     layers: network.layers.map(layer => ({
       neurons: layer.neurons.map(neuron => ({
         activation: neuron.activation,
@@ -89,7 +90,6 @@ export function to_network(options: {
         weights: neuron.weights,
       })),
     })),
-    classes: options.classes,
   }
 }
 
@@ -171,6 +171,13 @@ export namespace activations {
     let result = Math.exp(x)
     if (result > max_value) return max_value
     return result
+  }
+
+  export function log(x: number): number {
+    if (x < min_value) {
+      x = min_value
+    }
+    return Math.log(x)
   }
 
   export function sigmoid(x: number): number {
