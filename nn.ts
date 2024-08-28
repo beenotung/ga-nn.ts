@@ -43,13 +43,13 @@ export type GANeuron = {
 
   mutate_parameter_rate: number
 
+  mutate_activation_rate: number
+
   mutate_bias_rate: number
   mutate_bias_amount: number
 
   mutate_weight_rate: number
   mutate_weight_amount: number
-
-  mutate_activation_rate: number
 }
 
 export type Neuron = {
@@ -104,6 +104,9 @@ export function inference(
   return input
 }
 
+/**
+ * @description equivalent to `softmax(inference(network, input))`
+ */
 export function classify(
   network: GANetwork | Network,
   input: number[],

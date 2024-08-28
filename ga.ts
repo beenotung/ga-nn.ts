@@ -90,13 +90,13 @@ function random_neuron(n_in: number, n_out: number): GANeuron {
 
     mutate_parameter_rate: 1,
 
+    mutate_activation_rate: 1,
+
     mutate_bias_rate: 1,
     mutate_bias_amount: 1,
 
     mutate_weight_rate: 1,
     mutate_weight_amount: 1,
-
-    mutate_activation_rate: 1,
   }
 }
 
@@ -157,6 +157,9 @@ export type TrainingOptions =
       compete(a: GANetwork, b: GANetwork): GANetwork | null | undefined
     }
   | {
+      /**
+       * @returns {number} fitness score (higher is better, can be negative)
+       */
       evaluate(network: GANetwork): number
     }
 

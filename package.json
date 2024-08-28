@@ -1,17 +1,29 @@
 {
-  "name": "ga-nn",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "ga-nn.ts",
+  "version": "0.0.0",
+  "description": "Evolve neural network architectures and parameters using genetic algorithm.",
+  "keywords": [],
+  "author": "Beeno Tung <aabbcc1241@yahoo.com.hk> (https://beeno-tung.surge.sh)",
+  "license": "BSD-2-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beenotung/ga-nn.ts.git"
+  },
+  "homepage": "https://github.com/beenotung/ga-nn.ts#readme",
+  "bugs": {
+    "url": "https://github.com/beenotung/ga-nn.ts/issues"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "test": "tsc --noEmit",
     "clean": "rimraf dist",
-    "build": "rimraf dist && tsc -p . && rimraf dist/tsconfig.tsbuildinfo",
+    "build": "rimraf dist && tsc -p . && rimraf dist/{tsconfig,test}.*",
     "tsc": "tsc -p ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "devDependencies": {
     "@types/node": "^22.5.0",
     "rimraf": "^6.0.1",
