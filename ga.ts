@@ -622,12 +622,12 @@ function crossover(a_network: Gene, b_network: Gene, c_network: Gene) {
         }
       }
       while (a_weights.length < n_in) {
-        let index = random_index(a_weights.length)
+        let index = random_index(b_weights.length)
         a_weights.splice(index, 0, b_weights[index])
       }
       while (b_weights.length < n_in) {
-        let index = random_index(b_weights.length)
-        b_weights.splice(index, 0, b_weights[index])
+        let index = random_index(a_weights.length)
+        b_weights.splice(index, 0, a_weights[index])
       }
 
       while (c_weights.length > n_in) {
