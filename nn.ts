@@ -1,13 +1,14 @@
 import { inspect } from 'util'
 
-let { sqrt, exp, PI } = Math
+let { exp, PI } = Math
 
 export type Network = {
   input_size: number
   output_size: number
   layers: Layer[]
 
-  mutate_winner_rate: number
+  mutate_stronger_rate: number
+  mutate_weaker_rate: number
 
   mutate_parameter_rate: number
 

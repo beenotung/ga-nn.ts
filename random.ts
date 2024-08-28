@@ -37,11 +37,7 @@ export function random_1() {
  * @returns randomly updated values between 0 and 1 (exclusive)
  */
 export function random_rate(rate: number) {
-  let step = rate < 0.5 ? rate : 1 - rate
-  if (step == 0) {
-    step = 0.1
-  }
-  let new_rate = rate + random_1() * step
+  let new_rate = rate * random_1() * 1.5
   if (new_rate <= 0) return rate
   if (new_rate >= 1) return rate
   return new_rate

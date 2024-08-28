@@ -28,7 +28,7 @@ function setup_x_or() {
 
 function setup_cos() {
   let n = 1000
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i <= n; i++) {
     let input = ((i / n) * 2 - 1) * Math.PI
     let output = cos(input)
     x.push([input])
@@ -36,6 +36,7 @@ function setup_cos() {
   }
 }
 
+// setup_x_or()
 setup_cos()
 
 let training: TrainingOptions = {
@@ -47,10 +48,10 @@ function train() {
   let pool = create_pool({
     input_size: x[0].length,
     output_size: y[0].length,
-    population_size: 100,
+    population_size: 20,
   })
 
-  let epochs = 500
+  let epochs = 5000
   for (let epoch = 1; epoch <= epochs; epoch++) {
     evolve_pool(pool, training)
     let best = find_best_network(pool, training)
@@ -59,6 +60,9 @@ function train() {
       best.fitness,
       to_network_shape(best.network).join(' -> '),
     )
+    if (best.fitness == 0) {
+      break
+    }
   }
   let best = find_best_network(pool, training)
   console.log(
