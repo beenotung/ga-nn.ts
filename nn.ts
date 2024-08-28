@@ -2,10 +2,10 @@ import { inspect } from 'util'
 
 let { exp, PI } = Math
 
-export type Network = {
+export type GANetwork = {
   input_size: number
   output_size: number
-  layers: Layer[]
+  layers: GALayer[]
 
   mutate_stronger_rate: number
   mutate_weaker_rate: number
@@ -16,8 +16,15 @@ export type Network = {
   mutate_remove_layer_rate: number
 }
 
-export type Layer = {
-  neurons: Neuron[]
+export type Network = {
+  input_size: number
+  output_size: number
+  layers: Layer[]
+  classes?: string[]
+}
+
+export type GALayer = {
+  neurons: GANeuron[]
 
   mutate_parameter_rate: number
 
@@ -25,10 +32,14 @@ export type Layer = {
   mutate_remove_neuron_rate: number
 }
 
-export type Neuron = {
+export type Layer = {
+  neurons: Neuron[]
+}
+
+export type GANeuron = {
+  activation: Activation
   bias: number
   weights: number[]
-  activation: Activation
 
   mutate_parameter_rate: number
 
@@ -41,20 +52,19 @@ export type Neuron = {
   mutate_activation_rate: number
 }
 
+export type Neuron = {
+  activation: Activation
+  bias: number
+  weights: number[]
+}
+
 export type Activation = keyof typeof activations
 
-export function to_network_shape(network: Network): number[] {
+export function to_network_shape(network: GANetwork | Network): number[] {
   let shape: number[] = [network.input_size]
   for (let layer of network.layers) {
-    shape.push(layer.neurons.length)
-  }
-  for (let i = 1; i < network.layers.length; i++) {
-    if (
-      network.layers[i - 1].neurons.length !=
-      network.layers[i].neurons[0].weights.length
-    ) {
-      debugger
-    }
+    let neurons = Array.isArray(layer) ? layer : layer.neurons
+    shape.push(neurons.length)
   }
   Object.assign(shape, {
     [inspect.custom]: function () {
@@ -64,14 +74,40 @@ export function to_network_shape(network: Network): number[] {
   return shape
 }
 
-export function inference(network: Network, input: number[]): number[] {
+export function to_network(options: {
+  network: GANetwork
+  classes: string[] | undefined
+}): Network {
+  let { network } = options
+  return {
+    input_size: network.input_size,
+    output_size: network.output_size,
+    layers: network.layers.map(layer => ({
+      neurons: layer.neurons.map(neuron => ({
+        activation: neuron.activation,
+        bias: neuron.bias,
+        weights: neuron.weights,
+      })),
+    })),
+    classes: options.classes,
+  }
+}
+
+export function inference(
+  network: GANetwork | Network,
+  input: number[],
+): number[] {
   for (let layer of network.layers) {
-    input = run_layer(input, layer.neurons)
+    let neurons = Array.isArray(layer) ? layer : layer.neurons
+    input = run_layer(input, neurons)
   }
   return input
 }
 
-export function classify(network: Network, input: number[]): number[] {
+export function classify(
+  network: GANetwork | Network,
+  input: number[],
+): number[] {
   let output = inference(network, input)
   return softmax(output)
 }

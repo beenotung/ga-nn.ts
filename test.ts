@@ -5,7 +5,7 @@ import {
   evolve_pool,
   find_best_network,
 } from './ga'
-import { Network, inference, to_network_shape } from './nn'
+import { GANetwork, inference, to_network, to_network_shape } from './nn'
 
 let { cos, floor } = Math
 
@@ -75,7 +75,7 @@ function train() {
 }
 
 function test() {
-  let network = require('./best.json').network as Network
+  let network = require('./best.json').network as GANetwork
   for (let i = 0; i < x.length; i++) {
     let output = inference(network, x[i])
     console.log(i, '(', x[i], '->', y[i], ')', output)

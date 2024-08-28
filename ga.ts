@@ -1,13 +1,13 @@
 import {
   Activation,
-  Layer,
+  GALayer,
+  GANetwork,
+  GANeuron,
   Network,
-  Neuron,
   activation_names,
   classify,
   inference,
   onehot,
-  to_network_shape,
 } from './nn'
 import {
   random_1,
@@ -21,7 +21,27 @@ import {
 let { random, sqrt } = Math
 
 export type Gene = {
+  network: GANetwork
+}
+
+export function to_gene(options: {
   network: Network
+  classes: string[] | undefined
+}): Gene {
+  let { network } = options
+  let gene = random_gene({ input_size: 1, output_size: 1 })
+  gene.network.layers = network.layers.map(layer => {
+    let ga_layer = random_layer(1, 1)
+    ga_layer.neurons = layer.neurons.map(neuron => {
+      let ga_neuron = random_neuron(1, 1)
+      ga_neuron.bias = neuron.bias
+      ga_neuron.weights = neuron.weights
+      ga_neuron.activation = neuron.activation
+      return ga_neuron
+    })
+    return ga_layer
+  })
+  return gene
 }
 
 export function random_gene(spec: {
@@ -45,8 +65,8 @@ export function random_gene(spec: {
   }
 }
 
-function random_layer(n_in: number, n_out: number): Layer {
-  let neurons: Neuron[] = []
+function random_layer(n_in: number, n_out: number): GALayer {
+  let neurons: GANeuron[] = []
   for (let i = 0; i < n_out; i++) {
     neurons[i] = random_neuron(n_in, n_out)
   }
@@ -60,16 +80,16 @@ function random_layer(n_in: number, n_out: number): Layer {
   }
 }
 
-function random_neuron(n_in: number, n_out: number): Neuron {
+function random_neuron(n_in: number, n_out: number): GANeuron {
   let activation = random_element(activation_names)
   let weights: number[] = []
   for (let i = 0; i < n_in; i++) {
     weights[i] = random_weight(activation, n_in, n_out)
   }
   return {
+    activation,
     bias: 0,
     weights,
-    activation,
 
     mutate_parameter_rate: 1,
 
@@ -134,13 +154,13 @@ export type TrainingOptions =
     }
   | {
       /**
-       * @returns {Network} the winner (if any)
+       * @returns {GANetwork} the winner (if any)
        * @returns {null | undefined} or no winner
        */
-      compete(a: Network, b: Network): Network | null | undefined
+      compete(a: GANetwork, b: GANetwork): GANetwork | null | undefined
     }
   | {
-      evaluate(network: Network): number
+      evaluate(network: GANetwork): number
     }
 
 /**
@@ -286,7 +306,7 @@ export function find_best_network(
   pool: Pool,
   training: TrainingOptions,
 ): {
-  network: Network
+  network: GANetwork
   fitness?: number
 } {
   let { genes } = pool
@@ -306,7 +326,7 @@ export function find_best_network(
     }
     let n_data = x.length
 
-    function evaluate(network: Network) {
+    function evaluate(network: GANetwork) {
       let mse = 0
       for (let i = 0; i < n_data; i++) {
         let output = run_network(network, x[i])
