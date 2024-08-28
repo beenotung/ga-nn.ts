@@ -10,6 +10,7 @@ import {
   onehot,
 } from './nn'
 import {
+  random,
   random_1,
   random_element,
   random_index,
@@ -18,19 +19,17 @@ import {
   shuffle,
 } from './random'
 
-let { random, sqrt } = Math
+let { sqrt } = Math
 
-export type Gene = {
-  network: GANetwork
-}
+export type Gene = GANetwork
 
 export function to_gene(options: {
   network: Network
   classes: string[] | undefined
 }): Gene {
   let { network } = options
-  let gene = random_gene({ input_size: 1, output_size: 1 })
-  gene.network.layers = network.layers.map(layer => {
+  let ga_network = random_gene({ input_size: 1, output_size: 1 })
+  ga_network.layers = network.layers.map(layer => {
     let ga_layer = random_layer(1, 1)
     ga_layer.neurons = layer.neurons.map(neuron => {
       let ga_neuron = random_neuron(1, 1)
@@ -41,7 +40,7 @@ export function to_gene(options: {
     })
     return ga_layer
   })
-  return gene
+  return ga_network
 }
 
 export function random_gene(spec: {
@@ -49,19 +48,17 @@ export function random_gene(spec: {
   output_size: number
 }): Gene {
   return {
-    network: {
-      input_size: spec.input_size,
-      output_size: spec.output_size,
-      layers: [random_layer(spec.input_size, spec.output_size)],
+    input_size: spec.input_size,
+    output_size: spec.output_size,
+    layers: [random_layer(spec.input_size, spec.output_size)],
 
-      mutate_stronger_rate: 1,
-      mutate_weaker_rate: 1,
+    mutate_stronger_rate: 1,
+    mutate_weaker_rate: 1,
 
-      mutate_parameter_rate: 1,
+    mutate_parameter_rate: 1,
 
-      mutate_add_layer_rate: 0.5,
-      mutate_remove_layer_rate: 0.5,
-    },
+    mutate_add_layer_rate: 0.5,
+    mutate_remove_layer_rate: 0.5,
   }
 }
 
@@ -180,7 +177,7 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
 
   let run_network = pool.classes ? classify : inference
 
-  let n_output = pool.classes?.length || genes[0].network.output_size
+  let n_output = pool.classes?.length || genes[0].output_size
 
   shuffle(genes)
   if ('x' in training && 'y' in training) {
@@ -191,7 +188,7 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     let n_data = x.length
     let fitness: number[] = new Array(population_size)
     for (let p = 0; p < population_size; p++) {
-      let { network } = genes[p]
+      let network = genes[p]
       let mse = 0
       for (let i = 0; i < n_data; i++) {
         let output = run_network(network, x[i])
@@ -212,7 +209,7 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     let { evaluate } = training
     let fitness: number[] = new Array(population_size)
     for (let p = 0; p < population_size; p++) {
-      fitness[p] = evaluate(genes[p].network)
+      fitness[p] = evaluate(genes[p])
     }
     evolve_with_fitness(fitness)
   } else if ('compete' in training) {
@@ -220,10 +217,10 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
     for (let p = 1; p < population_size; p += 2) {
       let a = genes[p - 1]
       let b = genes[p]
-      let winner = compete(a.network, b.network)
-      if (winner == a.network) {
+      let winner = compete(a, b)
+      if (winner == a) {
         evolve_with_winner(a, b)
-      } else if (winner == b.network) {
+      } else if (winner == b) {
         evolve_with_winner(b, a)
       } else {
         evolve_without_winner(a, b)
@@ -251,8 +248,8 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
         continue
       }
       /* same fitness, prefer less parameters */
-      let a_parameters = count_parameters(a.network)
-      let b_parameters = count_parameters(b.network)
+      let a_parameters = count_parameters(a)
+      let b_parameters = count_parameters(b)
       if (a_parameters < b_parameters) {
         evolve_with_winner(a, b)
         continue
@@ -262,8 +259,8 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
         continue
       }
       /* same number of parameters, prefer shorter network */
-      let a_layers = a.network.layers.length
-      let b_layers = b.network.layers.length
+      let a_layers = a.layers.length
+      let b_layers = b.layers.length
       if (a_layers < b_layers) {
         evolve_with_winner(a, b)
         continue
@@ -278,10 +275,10 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
 
   function evolve_with_winner(strong: Gene, weak: Gene) {
     crossover(strong, weak, weak)
-    if (random() < strong.network.mutate_stronger_rate) {
+    if (random() < strong.mutate_stronger_rate) {
       mutate(strong, strong)
     }
-    if (random() < strong.network.mutate_weaker_rate) {
+    if (random() < strong.mutate_weaker_rate) {
       mutate(weak, weak)
     }
   }
@@ -397,7 +394,7 @@ export function find_best_network(
   }
 
   let run_network = pool.classes ? classify : inference
-  let n_output = pool.classes?.length || genes[0].network.output_size
+  let n_output = pool.classes?.length || genes[0].output_size
 
   if ('x' in training && 'y' in training) {
     let { x, y } = training
@@ -424,39 +421,39 @@ export function find_best_network(
     }
 
     let best_index = 0
-    let best_fitness = evaluate(genes[0].network)
+    let best_fitness = evaluate(genes[0])
 
     for (let index = 1; index < population_size; index++) {
-      let fitness = evaluate(genes[index].network)
+      let fitness = evaluate(genes[index])
       if (fitness > best_fitness) {
         best_index = index
         best_fitness = fitness
       }
     }
 
-    return { network: genes[best_index].network, fitness: best_fitness }
+    return { network: genes[best_index], fitness: best_fitness }
   } else if ('evaluate' in training) {
     let { evaluate } = training
 
     let best_index = 0
-    let best_fitness = evaluate(genes[0].network)
+    let best_fitness = evaluate(genes[0])
 
     for (let index = 1; index < population_size; index++) {
-      let fitness = evaluate(genes[index].network)
+      let fitness = evaluate(genes[index])
       if (fitness > best_fitness) {
         best_index = index
         best_fitness = fitness
       }
     }
 
-    return { network: genes[best_index].network, fitness: best_fitness }
+    return { network: genes[best_index], fitness: best_fitness }
   } else if ('compete' in training) {
     let { compete } = training
 
-    let best_network = genes[0].network
+    let best_network = genes[0]
 
     for (let index = 1; index < population_size; index++) {
-      best_network = compete(best_network, genes[index].network) || best_network
+      best_network = compete(best_network, genes[index]) || best_network
     }
 
     return { network: best_network }
@@ -469,15 +466,11 @@ export function find_best_network(
 
 /**
  * TODO handle case when architecture are different
- * @param a {Gene} a parent
- * @param b {Gene} b parent
- * @param c {Gene} child
+ * @param a_network {Gene} a parent
+ * @param b_network {Gene} b parent
+ * @param c_network {Gene} child
  */
-function crossover(a: Gene, b: Gene, c: Gene) {
-  let a_network = a.network
-  let b_network = b.network
-  let c_network = c.network
-
+function crossover(a_network: Gene, b_network: Gene, c_network: Gene) {
   c_network.mutate_stronger_rate = crossover_number(
     a_network.mutate_stronger_rate,
     b_network.mutate_stronger_rate,
@@ -652,10 +645,7 @@ function crossover_number(a: number, b: number) {
   return a * r + b * (1 - r)
 }
 
-function mutate(input: Gene, output: Gene) {
-  let input_network = input.network
-  let output_network = output.network
-
+function mutate(input_network: Gene, output_network: Gene) {
   output_network.mutate_parameter_rate =
     random() < input_network.mutate_parameter_rate
       ? random_rate(input_network.mutate_parameter_rate)
@@ -679,8 +669,8 @@ function mutate(input: Gene, output: Gene) {
     input_network.mutate_remove_layer_rate,
   )
 
-  let input_layers = input.network.layers
-  let output_layers = output.network.layers
+  let input_layers = input_network.layers
+  let output_layers = output_network.layers
 
   let L = input_layers.length
   if (output_layers.length > L) {
