@@ -2,7 +2,21 @@
   "name": "ga-nn.ts",
   "version": "0.0.0",
   "description": "Evolve neural network architectures and parameters using genetic algorithm.",
-  "keywords": [],
+  "keywords": [
+    "genetic-algorithm",
+    "neural-network",
+    "machine-learning",
+    "AI",
+    "evolutionary-computation",
+    "network-optimization",
+    "typescript",
+    "adaptive-learning",
+    "architecture-search",
+    "isomorphic",
+    "ga",
+    "nn",
+    "gann"
+  ],
   "author": "Beeno Tung <aabbcc1241@yahoo.com.hk> (https://beeno-tung.surge.sh)",
   "license": "BSD-2-Clause",
   "repository": {
