@@ -703,12 +703,14 @@ function mutate(input_network: Gene, output_network: Gene) {
       input_layer.mutate_remove_neuron_rate,
     )
 
-    let n = input_layer.neurons.length
-    if (output_layer.neurons.length > n) {
-      output_layer.neurons.length = n
+    let n_in = input_layer.neurons[0].weights.length
+    let n_out = input_layer.neurons.length
+
+    if (output_layer.neurons.length > n_out) {
+      output_layer.neurons.length = n_out
     }
 
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n_out; i++) {
       let input_neuron = input_layer.neurons[i]
       let output_neuron = output_layer.neurons[i]
 
@@ -755,8 +757,7 @@ function mutate(input_network: Gene, output_network: Gene) {
       let input_weights = input_neuron.weights
       let output_weights = output_neuron.weights
 
-      let W = input_weights.length
-      for (let w = 0; w < W; w++) {
+      for (let w = 0; w < n_in; w++) {
         output_weights[w] =
           random() < output_neuron.mutate_weight_rate
             ? input_weights[w] + random_1() * output_neuron.mutate_weight_amount
@@ -773,9 +774,7 @@ function mutate(input_network: Gene, output_network: Gene) {
 
     // mutate add neuron
     if (next_layer && random() < output_layer.mutate_add_neuron_rate) {
-      n++
-      let n_in = output_layer.neurons[0].weights.length
-      let n_out = n
+      n_out++
       output_layer.neurons.push(random_neuron(n_in, n_out))
 
       let next_n_in = n_out
@@ -790,12 +789,12 @@ function mutate(input_network: Gene, output_network: Gene) {
     // mutate remove neuron
     if (
       next_layer &&
-      n > 1 &&
+      n_out > 1 &&
       random() < output_layer.mutate_remove_neuron_rate
     ) {
-      let index = random_index(n)
+      let index = random_index(n_out)
       output_layer.neurons.splice(index, 1)
-      n--
+      n_out--
 
       for (let output_layer_neuron of next_layer.neurons) {
         output_layer_neuron.weights.splice(index, 1)
