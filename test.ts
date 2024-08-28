@@ -2,6 +2,7 @@ import { writeFileSync } from 'fs'
 import {
   TrainingOptions,
   create_pool,
+  evolve_iterate,
   evolve_pool,
   find_best_network,
 } from './ga'
@@ -50,28 +51,35 @@ function train() {
     output_size: y[0].length,
     population_size: 20,
   })
-
-  let epochs = 5000
-  for (let epoch = 1; epoch <= epochs; epoch++) {
-    evolve_pool(pool, training)
-    let best = find_best_network(pool, training)
-    console.log(
-      epoch,
-      best.fitness,
-      to_network_shape(best.network).join(' -> '),
-    )
-    if (best.fitness == 0) {
-      break
-    }
-  }
-  let best = find_best_network(pool, training)
-  console.log(
-    'best:',
-    best.fitness,
-    to_network_shape(best.network).join(' -> '),
-  )
+  evolve_iterate({
+    pool,
+    training,
+    epochs: 5000,
+    max_loss: 1e-16,
+    callback(epoch) {
+      let best = find_best_network(pool, training)
+      console.log(
+        epoch,
+        best.fitness,
+        to_network_shape(best.network).join(' -> '),
+      )
+    },
+  })
+  let { fitness, network } = find_best_network(pool, training)
+  console.log('best:', fitness, to_network_shape(network).join(' -> '))
   // console.dir(best.network, { depth: 20 })
-  writeFileSync('best.json', JSON.stringify(best, null, 2))
+  writeFileSync(
+    'best.json',
+    JSON.stringify(
+      {
+        fitness,
+        net: to_network({ network, classes: pool.classes }),
+        network,
+      },
+      null,
+      2,
+    ),
+  )
 }
 
 function test() {

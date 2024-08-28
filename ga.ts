@@ -292,7 +292,87 @@ export function evolve_pool(pool: Pool, training: TrainingOptions) {
   }
 }
 
-export function count_parameters(network: Network): number {
+/**
+ * @description helper function calling evolve_pool() in for-loop
+ */
+export function evolve_iterate(
+  options: {
+    pool: Pool
+    training: TrainingOptions
+    callback?: (epoch: number) => void
+  } & (
+    | { epochs: number }
+    | {
+        /** @description mse (mean square error) */
+        max_loss: number
+      }
+    | { min_fitness: number }
+    | { timeout: number }
+  ),
+) {
+  let { pool, training, callback } = options
+  let startTime = Date.now()
+  let epoch = 0
+  let check_terminate = (() => {
+    let check_timeout =
+      'timeout' in options
+        ? () => startTime + options.timeout < Date.now()
+        : null
+
+    let check_epoch = () =>
+      'epochs' in options ? epoch >= options.epochs : null
+
+    let check_loss =
+      'max_loss' in options
+        ? (() => {
+            if (!('x' in training && 'y' in training)) {
+              throw new Error(
+                'missing x and y in training options when max_loss is given',
+              )
+            }
+            return () => {
+              let mse = -find_best_network(pool, training).fitness!
+              return mse < options.max_loss
+            }
+          })()
+        : null
+
+    let check_fitness =
+      'min_fitness' in options
+        ? (() => {
+            if (!('compete' in training)) {
+              throw new Error(
+                'missing compete() in training options wheen min_fitness is given',
+              )
+            }
+            return () => {
+              let fitness = find_best_network(pool, training).fitness!
+              return fitness >= options.min_fitness
+            }
+          })()
+        : null
+
+    return () => {
+      if (check_timeout && check_timeout()) return true
+      if (check_epoch && check_epoch()) return true
+      if (check_loss && check_loss()) return true
+      if (check_fitness && check_fitness()) return true
+      return false
+    }
+  })()
+  for (;;) {
+    epoch++
+    evolve_pool(pool, training)
+    if (callback) {
+      callback(epoch)
+    }
+    if (check_terminate()) {
+      break
+    }
+  }
+}
+
+export function count_parameters(network: GANetwork): number {
   let parameters = 0
   for (let layer of network.layers) {
     let n_in = layer.neurons[0].weights.length
